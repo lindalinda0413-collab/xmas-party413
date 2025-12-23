@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>聖誕節交換禮物抽籤</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body { font-family: 'Segoe UI', Microsoft JhengHei, sans-serif; background-color: #fdf2f2; }
+        
+        /* 聖誕特效 */
+        .snow-bg {
+            background-color: #ffffff;
+            background-image: url("data:image/svg+xml,%3Csvg width='20' height='20' viewBox='0 0 20 20' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23ef4444' fill-opacity='0.05' fill-rule='evenodd'%3E%3Ccircle cx='3' cy='3' r='3'/%3E%3Ccircle cx='13' cy='13' r='3'/%3E%3C/g%3E%3C/svg%3E");
+        }
+
+        .winner-box {
+            background: linear-gradient(135deg, #fffbeb 0%, #fff 100%);
+            border: 4px solid #b91c1c;
+            box-shadow: 0 10px 15px -3px rgba(185, 28, 28, 0.2);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        /* 裝飾角落 */
+        .corner-decoration {
+            position: absolute;
+            font-size: 2rem;
+            opacity: 0.2;
+            pointer-events: none;
+        }
+        .top-left { top: 5px; left: 5px; transform: rotate(-15deg); }
+        .bottom-right { bottom: 5px; right: 5px; transform: rotate(15deg); }
+
+        /* 動畫 */
+        @keyframes pop { 0% { transform: scale(0.8); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+        .animate-pop { animation: pop 0.3s cubic-bezier(0.18, 0.89, 0.32, 1.28) forwards; }
+        
+        @keyframes highlight { 
+            0% { background-color: #fecaca; transform: scale(1.05); } 
+            50% { background-color: #fee2e2; }
+            100% { background-color: white; transform: scale(1); } 
+        }
+        .new-winner { animation: highlight 1s ease-out; }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <div class="max-w-7xl mx-auto bg-white rounded-2xl shadow-2xl overflow-hidden border-t-8 border-red-700">
+        <div class="bg-red-700 p-6 text-white flex justify-between items-center relative overflow-hidden">
+            <div class="z-10">
+                <h1 class="text-3xl md:text-4xl font-bold tracking-wide"><i class="fas fa-tree text-green-400 mr-3"></i>聖誕節交換禮物抽籤 <i class="fas fa-gift text-yellow-300 ml-2"></i></h1>
+                <p class="text-red-100 mt-2 text-lg"><i class="fas fa-snowflake animate-pulse mr-2"></i>輕鬆交換禮物、隨機配對與分組</p>
+            </div>
+            <div class="absolute right-0 top-0 opacity-10 text-9xl transform translate-x-10 -translate-y-4">❄️</div>
+        </div>
+
+        <div class="p-6 grid grid-cols-1 lg:grid-cols-3 gap-8">
+            
+            <div class="lg:col-span-2 order-1">
+                <div class="flex border-b-2 border-red-100 mb-6">
+                    <button onclick="switchTab('draw')" id="tab-draw" class="flex-1 py-4 text-xl text-red-700 border-b-4 border-red-600 font-bold bg-red-50 rounded-t-lg transition-all">
+                        <i class="fas fa-ticket-alt mr-2"></i>獎品抽籤
+                    </button>
+                    <button onclick="switchTab('group')" id="tab-group" class="flex-1 py-4 text-xl text-gray-500 font-bold hover:text-green-600 hover:bg-green-50 rounded-t-lg transition-all">
+                        <i class="fas fa-users mr-2"></i>自動分組
+                    </button>
+                </div>
+
+                <div id="content-draw" class="block">
+                    <div class="winner-box rounded-2xl p-8 mb-6 text-center relative h-96 flex flex-col justify-center items-center">
+                        <div class="corner-decoration top-left">🎄</div>
+                        <div class="corner-decoration bottom-right">🎁</div>
+                        
+                        <div class="w-full flex justify-between items-start absolute top-6 px-8">
+                            <span class="text-2xl font-bold text-red-800 bg-red-100 px-4 py-1 rounded-full">
+                                🎉 幸運得主
+                            </span>
+                            <label class="flex items-center text-lg text-gray-600 cursor-pointer bg-white px-3 py-1 rounded border border-gray-200 shadow-sm hover:bg-gray-50">
+                                <input type="checkbox" id="allowRepeat" class="mr-2 h-5 w-5 text-red-600 accent-red-600">
+                                允許重複中獎
+                            </label>
+                        </div>
+
+                        <div id="winnerDisplay" class="text-7xl md:text-9xl font-black text-red-600 tracking-tight leading-tight drop-shadow-sm mt-8">
+                            ???
+                        </div>
+                        <p id="winnerText" class="text-gray-400 mt-4 text-xl font-medium">點擊下方按鈕開始抽獎</p>
+                    </div>
+
+                    <button onclick="startDraw()" id="drawBtn" class="w-full bg-gradient-to-r from-red-600 to-red-700 hover:from-red-500 hover:to-red-600 text-white text-3xl font-bold py-6 rounded-xl shadow-lg border-b-4 border-red-900 transition transform active:scale-[0.98] active:translate-y-1">
+                        <i class="fas fa-sleigh mr-3"></i>開始抽獎
+                    </button>
+                    
+                    <div class="mt-8 bg-gray-50 p-4 rounded-xl border border-gray-200">
+                        <h3 class="text-lg font-bold text-gray-700 mb-3 border-b pb-2"><i class="fas fa-list-ol mr-2 text-red-500"></i>中獎名單紀錄</h3>
+                        <div class="max-h-32 overflow-y-auto">
+                            <ul id="historyList" class="grid grid-cols-1 md:grid-cols-2 gap-2 text-lg text-gray-700"></ul>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="content-group" class="hidden">
+                    <div class="bg-green-50 p-6 rounded-xl border border-green-200 mb-6">
+                        <div class="flex items-center gap-4 text-xl">
+                            <span class="font-bold text-green-800"><i class="fas fa-layer-group mr-2"></i>設定每組人數：</span>
+                            <input type="number" id="groupSize" value="3" min="1" class="w-24 p-3 border-2 border-green-300 rounded-lg text-center text-2xl font-bold text-green-700 focus:outline-none focus:border-green-500">
+                            <button onclick="doGrouping()" class="flex-1 bg-green-600 hover:bg-green-700 text-white font-bold py-3 rounded-lg shadow transition text-xl">
+                                開始分組
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="groupResult" class="grid grid-cols-2 md:grid-cols-3 gap-4 max-h-[500px] overflow-y-auto p-2">
+                        <div class="col-span-full text-center text-gray-400 py-20 text-xl border-2 border-dashed border-gray-300 rounded-xl">
+                            請輸入名單後點擊「開始分組」
+                        </div>
+                    </div>
+
+                    <button id="downloadBtn" onclick="downloadGroupsCSV()" class="hidden mt-6 w-full bg-gray-700 hover:bg-gray-800 text-white font-bold py-4 rounded-xl text-lg transition shadow-md">
+                        <i class="fas fa-file-download mr-2"></i>下載分組結果 (CSV)
+                    </button>
+                </div>
+            </div>
+
+            <div class="lg:col-span-1 order-2 border-l border-gray-200 pl-0 lg:pl-8 flex flex-col h-full">
+                <h2 class="text-xl font-bold mb-4 text-gray-700 flex items-center">
+                    <span class="bg-gray-200 text-gray-700 rounded-full w-8 h-8 flex items-center justify-center mr-2 text-sm">1</span>
+                    名單來源
+                </h2>
+                
+                <div class="grid grid-cols-2 gap-2 mb-3">
+                    <button onclick="loadDemoData()" class="bg-yellow-100 hover:bg-yellow-200 text-yellow-800 px-3 py-2 rounded font-medium text-sm transition text-center">
+                        <i class="fas fa-magic mr-1"></i>範例名單
+                    </button>
+                    <label class="bg-blue-100 hover:bg-blue-200 text-blue-800 px-3 py-2 rounded font-medium text-sm cursor-pointer transition text-center block">
+                        <i class="fas fa-file-csv mr-1"></i>匯入 CSV
+                        <input type="file" id="csvInput" accept=".csv" class="hidden" onchange="handleCSV(this)">
+                    </label>
+                </div>
+
+                <div class="flex-grow flex flex-col">
+                    <textarea id="nameInput" class="flex-grow w-full p-4 border-2 border-gray-300 rounded-xl focus:ring-4 focus:ring-red-200 focus:border-red-500 focus:outline-none text-gray-700 leading-relaxed shadow-inner" style="min-height: 400px;" placeholder="請在此貼上姓名&#10;每行一個名字...&#10;例如：&#10;聖誕老人&#10;麋鹿魯道夫&#10;雪人"></textarea>
+                    
+                    <div class="mt-3 bg-gray-100 rounded-lg p-3 flex justify-between items-center shadow-sm">
+                        <span id="countDisplay" class="font-bold text-gray-600"><i class="fas fa-user-friends mr-1"></i>人數: 0</span>
+                        <button id="removeDupBtn" onclick="removeDuplicates()" class="hidden text-red-500 hover:text-red-700 font-bold text-sm bg-red-50 px-2 py-1 rounded border border-red-200">
+                            <i class="fas fa-trash-alt mr-1"></i>去重 (<span id="dupCount">0</span>)
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <footer class="text-center text-red-300 mt-8 text-sm">
+        &copy; 2025 HR Christmas Tool
+    </footer>
+
+    <script>
+        const nameInput = document.getElementById('nameInput');
+        const countDisplay = document.getElementById('countDisplay');
+        const removeDupBtn = document.getElementById('removeDupBtn');
+        const dupCountSpan = document.getElementById('dupCount');
+        
+        nameInput.addEventListener('input', updateStats);
+
+        function getNames() {
+            return nameInput.value.split('\n').map(n => n.trim()).filter(n => n);
+        }
+
+        function updateStats() {
+            const names = getNames();
+            const uniqueNames = new Set(names);
+            const duplicateCount = names.length - uniqueNames.size;
+
+            countDisplay.innerHTML = `<i class="fas fa-user-friends mr-1"></i>人數: ${names.length}`;
+
+            if (duplicateCount > 0) {
+                removeDupBtn.classList.remove('hidden');
+                dupCountSpan.innerText = duplicateCount;
+            } else {
+                removeDupBtn.classList.add('hidden');
+            }
+        }
+
+        function removeDuplicates() {
+            const names = getNames();
+            const uniqueNames = [...new Set(names)];
+            nameInput.value = uniqueNames.join('\n');
+            updateStats();
+        }
+
+        function loadDemoData() {
+            const demoNames = [
+                "Emma", "Liam", "Olivia", "Noah", "Ava", "Oliver", "Isabella", 
+                "Elijah", "Sophia", "Lucas", "Mia", "Mason", "Charlotte", "Ethan", 
+                "Amelia", "James", "Harper", "Alexander", "Evelyn", "Benjamin",
+                "Emma", "Liam" 
+            ];
+            nameInput.value = demoNames.join('\n');
+            updateStats();
+        }
+
+        function handleCSV(input) {
+            const file = input.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const text = e.target.result;
+                const rows = text.split(/\r\n|\n/);
+                const names = rows.map(row => row.split(',')[0].trim()).filter(n => n);
+                
+                const current = nameInput.value ? nameInput.value + '\n' : '';
+                nameInput.value = current + names.join('\n');
+                updateStats();
+                input.value = '';
+            };
+            reader.readAsText(file);
+        }
+
+        function switchTab(tab) {
+            document.getElementById('content-draw').classList.toggle('hidden', tab !== 'draw');
+            document.getElementById('content-group').classList.toggle('hidden', tab !== 'group');
+            
+            const btnDraw = document.getElementById('tab-draw');
+            const btnGroup = document.getElementById('tab-group');
+
+            if (tab === 'draw') {
+                btnDraw.className = "flex-1 py-4 text-xl text-red-700 border-b-4 border-red-600 font-bold bg-red-50 rounded-t-lg transition-all";
+                btnGroup.className = "flex-1 py-4 text-xl text-gray-400 font-bold hover:text-green-600 hover:bg-green-50 rounded-t-lg transition-all";
+            } else {
+                btnDraw.className = "flex-1 py-4 text-xl text-gray-400 font-bold hover:text-red-600 hover:bg-red-50 rounded-t-lg transition-all";
+                btnGroup.className = "flex-1 py-4 text-xl text-green-700 border-b-4 border-green-600 font-bold bg-green-50 rounded-t-lg transition-all";
+            }
+        }
+
+        let isDrawing = false;
+        function startDraw() {
+            if (isDrawing) return;
+            const names = getNames();
+            if (names.length === 0) return alert("🎅 聖誕老公公表示：袋子裡沒有名單喔！");
+
+            isDrawing = true;
+            const display = document.getElementById('winnerDisplay');
+            const btn = document.getElementById('drawBtn');
+            const allowRepeat = document.getElementById('allowRepeat').checked;
+            
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>正在尋找幸運兒...';
+            display.classList.remove('new-winner');
+
+            let count = 0;
+            const maxCount = 25;
+            // 變速效果
+            let speed = 50;
+
+            function loop() {
+                const randomName = names[Math.floor(Math.random() * names.length)];
+                display.innerText = randomName;
+                count++;
+                
+                if (count < maxCount) {
+                    if (count > maxCount - 5) speed += 50; // 最後變慢
+                    setTimeout(loop, speed);
+                } else {
+                    finalizeDraw(names, allowRepeat);
+                }
+            }
+            loop();
+        }
+
+        function finalizeDraw(names, allowRepeat) {
+            const winner = names[Math.floor(Math.random() * names.length)];
+            const display = document.getElementById('winnerDisplay');
+            display.innerText = winner;
+            display.classList.add('new-winner');
+            
+            document.getElementById('winnerText').innerText = "恭喜獲獎！🎉";
+
+            // 紀錄
+            const li = document.createElement('li');
+            li.className = "flex items-center animate-pop";
+            li.innerHTML = `<span class="text-red-500 mr-2"><i class="fas fa-gift"></i></span> <span>${winner}</span> <span class="text-gray-400 text-sm ml-auto">${new Date().toLocaleTimeString()}</span>`;
+            document.getElementById('historyList').prepend(li);
+
+            if (!allowRepeat) {
+                const index = names.indexOf(winner);
+                if (index > -1) {
+                    // 這裡為了保持原名單格式，稍微複雜一點：讀取 raw value 移除
+                    const allLines = nameInput.value.split('\n');
+                    const removeIdx = allLines.findIndex(l => l.trim() === winner);
+                    if (removeIdx > -1) allLines.splice(removeIdx, 1);
+                    nameInput.value = allLines.join('\n');
+                }
+                updateStats();
+            }
+
+            const btn = document.getElementById('drawBtn');
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fas fa-sleigh mr-3"></i>再次抽獎';
+            isDrawing = false;
+        }
+
+        let currentGroups = [];
+        function shuffle(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        function doGrouping() {
+            const names = getNames();
+            if (names.length === 0) return alert("名單是空的！");
+            
+            const size = parseInt(document.getElementById('groupSize').value);
+            if (size < 1) return alert("每組人數至少 1 人");
+
+            const shuffled = shuffle([...names]);
+            const container = document.getElementById('groupResult');
+            container.innerHTML = '';
+            currentGroups = [];
+
+            let groupIndex = 1;
+            for (let i = 0; i < shuffled.length; i += size) {
+                const chunk = shuffled.slice(i, i + size);
+                currentGroups.push({ id: groupIndex, members: chunk });
+
+                const card = document.createElement('div');
+                card.className = 'bg-white p-4 rounded-xl border border-green-200 shadow-md animate-pop hover:shadow-lg transition';
+                card.innerHTML = `
+                    <div class="font-bold text-green-700 mb-2 border-b border-green-100 pb-1 flex justify-between">
+                        <span>第 ${groupIndex} 組</span>
+                        <i class="fas fa-users text-green-200"></i>
+                    </div>
+                    <div class="text-gray-700 font-medium">${chunk.join(', ')}</div>
+                `;
+                container.appendChild(card);
+                groupIndex++;
+            }
+            document.getElementById('downloadBtn').classList.remove('hidden');
+        }
+
+        function downloadGroupsCSV() {
+            if (currentGroups.length === 0) return;
+            let csvContent = "\uFEFFGroup,Members\n"; 
+            currentGroups.forEach(g => {
+                csvContent += `第 ${g.id} 組,"${g.members.join('、')}"\n`;
+            });
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement("a");
+            const url = URL.createObjectURL(blob);
+            link.setAttribute("href", url);
+            link.setAttribute("download", "聖誕分組結果.csv");
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+    </script>
+</body>
+</html>
